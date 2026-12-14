@@ -1,0 +1,110 @@
+# Spec §16. Run with .env next to this file.
+#
+# Addresses inside containers: `localhost` is the container itself, so the values
+# in .env (written for running on the host) are overridden below for every role.
+# Redis and pgvector are addressed by service name. The platform API runs in
+# another compose project, so it is reached through the host by default. When this
+# stack joins the platform's network instead, set API_BASE_URL_INTERNAL to
+# http://<backend service>:3000 (http://app:3000 in backend-v2's compose).
+
+x-chatbot: &chatbot
+  build: .
+  env_file: .env
+  environment:
+    API_BASE_URL: ${API_BASE_URL_INTERNAL:-http://host.docker.internal:3000}
+    REDIS_URL: redis://redis:6379/1
+    VECTOR_URL: postgresql://chatbot:${VECTOR_PASSWORD:-chatbot}@vectors:5432/chatbot_vectors
+  # host.docker.internal exists on Docker Desktop; this makes it resolve on Linux too.
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  chat-api:
+    <<: *chatbot
+    command:
+      - uvicorn
+      - app.main:app_factory
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "4000"
+    ports: ["4000:4000"]
+    depends_on: [redis, vectors]
+    restart: unless-stopped
+    # SSE must not be buffered by an intermediary (spec §13.4 item 1).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:4000/healthz', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Study Companion digest scheduler (Option A). Acts only for students who opted
+  # in through chat-api (POST /companion/optin), using the encrypted token stored
+  # in Redis. Keep exactly ONE replica: a second copy would send every digest twice.
+  companion:
+    <<: *chatbot
+    command:
+      - python
+      - -m
+      - app.companion.main
+      - --interval
+      - "${COMPANION_INTERVAL_SECONDS:-3600}"
+    depends_on: [redis, chat-api]
+    restart: unless-stopped
+
+  # One pass over the corpus, then exits. INGEST_TOKEN must hold a caller's JWT.
+  # Indexing is idempotent, so this is safe to run on every deploy.
+  ingest:
+    <<: *chatbot
+    command: ["python", "-m", "app.ingest.cli", "run"]
+    depends_on: [vectors, redis]
+    profiles: ["ingest"]
+    restart: "no"
+
+  # Optional (P6). Off unless the "watch" profile is requested AND
+  # WATCH_MAX_CONNECTIONS > 0. Holds user tokens, so it runs in the same trust
+  # boundary as chat-api. Keep exactly one replica.
+  watch:
+    <<: *chatbot
+    command: ["python", "-m", "app.watch.main"]
+    depends_on: [redis]
+    profiles: ["watch"]
+    restart: unless-stopped
+
+  vectors:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatbot_vectors
+      POSTGRES_USER: chatbot
+      POSTGRES_PASSWORD: ${VECTOR_PASSWORD:-chatbot}
+    volumes:
+      - vectors:/var/lib/postgresql/data
+      # Auto-applied on first boot of an empty volume.
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+
+  # Durable: holds encrypted companion/watch opt-in tokens. Without persistence a
+  # restart silently opts every student out. noeviction keeps opt-ins from being
+  # evicted under memory pressure (writes fail loudly instead).
+  redis:
+    image: redis:7-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --save
+      - ""
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  vectors:
+  redis-data:

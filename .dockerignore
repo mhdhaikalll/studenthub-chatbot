@@ -1,0 +1,30 @@
+# Secrets: never send these to the build daemon.
+.env
+.env.*
+!.env.example
+
+# Tooling and caches
+.claude
+.md
+.git
+.gitignore
+.mypy_cache
+.pytest_cache
+.ruff_cache
+__pycache__
+**/__pycache__
+*.py[cod]
+*.egg-info
+.venv
+.venv-chat
+.coverage
+htmlcov
+
+# Not needed at runtime
+tests
+live-report.json
+test-report.md
+*.log
+docker-compose.yml
+Dockerfile
+.dockerignore
