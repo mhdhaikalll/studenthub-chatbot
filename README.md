@@ -8,10 +8,10 @@ Part of **StudentHub**, which is four repositories:
 
 | Repository | Role |
 | --- | --- |
-| `studenthub-frontend` | Vue 3 PWA; its chat panel talks to this service |
+| [`studenthub-frontend`](https://github.com/mhdhaikalll/studenthub-frontend) | Vue 3 PWA; its chat panel talks to this service |
 | [`studenthub-backend`](https://github.com/mhdhaikalll/studenthub-backend) | NestJS API this service reads, with the student's own token |
 | **`studenthub-chatbot`** (this one) | Assistant API, digest companion, optional watcher |
-| `studenthub-infrastructure` | Docker Compose, nginx, backups, monitoring; serves this API at `/assistant` |
+| [`studenthub-infrastructure`](https://github.com/mhdhaikalll/studenthub-infrastructure) | Docker Compose, nginx, backups, monitoring; serves this API at `/assistant` |
 
 `contracts.md` is the frozen external contract (tool names, SSE events, error
 codes); `tests/unit/test_contract.py` checks it.
