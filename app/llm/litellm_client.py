@@ -118,7 +118,7 @@ class LiteLLMClient(LLMClient):
         try:
             import litellm
 
-            counted: int = litellm.token_counter(  # type: ignore[attr-defined]
+            counted: int = litellm.token_counter(
                 model=self._model, messages=messages
             )
             return counted
