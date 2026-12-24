@@ -24,6 +24,13 @@ USER chatbot
 
 EXPOSE 4000
 
+# Build metadata. Declared last: a new commit changes these, and nothing above
+# should rebuild because of it.
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=
+ENV GIT_SHA=$GIT_SHA BUILD_TIME=$BUILD_TIME
+LABEL org.opencontainers.image.revision=$GIT_SHA
+
 # --factory: importing app.main is side-effect free, so settings fail fast here,
 # at process start, instead of at the first request.
 CMD ["uvicorn", "app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "4000"]

@@ -495,7 +495,7 @@ class AgentLoop:
                 if cancel is not None and cancel.is_set():
                     raise TurnRejected(_error(ErrorCode.VALIDATION, "Cancelled."))
                 state.streamed_text = True
-                # Backticks would render as code in the chat; the prompt forbids them too.
+                # Backticks would render as code in the chat; the prompt also bans them.
                 yield DeltaEvent(text=chunk.replace("`", ""))
         raise LLMError("stream ended without a completion")
 
