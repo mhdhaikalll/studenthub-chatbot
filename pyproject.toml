@@ -12,7 +12,7 @@ dependencies = [
   "pydantic-settings==2.7.0",
   # litellm 1.84.0 requires httpx>=0.28.
   "httpx==0.28.1",
-  "redis==5.2.1",
+  "redis==8.2.1",
   "structlog==24.4.0",
   "prometheus-fastapi-instrumentator==7.0.2",
   "PyJWT[crypto]==2.14.0",
