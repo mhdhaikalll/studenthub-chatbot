@@ -16,7 +16,7 @@ dependencies = [
   "structlog==24.4.0",
   "prometheus-fastapi-instrumentator==7.0.2",
   "PyJWT[crypto]==2.14.0",
-  "cryptography==44.0.0",
+  "cryptography==51.0.1",
   "litellm==1.84.0",
   "tiktoken==0.8.0",
   "pgvector==0.3.6",
